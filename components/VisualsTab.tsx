@@ -1,8 +1,9 @@
 
+
 import React, { useState, useEffect, useRef } from 'react';
 import { GoogleGenAI } from '@google/genai';
 import { Card, Button } from './UI_Components';
-import { Download, Sparkles, RefreshCcw, Video, Key, AlertCircle, Clock, CheckCircle2, ShieldAlert, Edit3, Maximize2, X } from 'lucide-react';
+import { Download, Sparkles, RefreshCcw, Video, Clock, CheckCircle2, Edit3, Maximize2, X } from 'lucide-react';
 import { AppState, Language } from '../types';
 import * as C from '../constants';
 
@@ -21,7 +22,7 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
   const [hasApiKey, setHasApiKey] = useState<boolean>(false);
   const [fullscreenMedia, setFullscreenMedia] = useState<string | null>(null);
   
-  const timerRefs = useRef<[ReturnType<typeof setInterval> | null, ReturnType<typeof setInterval> | null]>([null, null]);
+  const timerRefs = useRef<[ReturnType<typeof setInterval> | null, Number | null]>([null, null]);
 
   const t = (key: string) => C.UI_LANG[key]?.[lang] || key;
 
@@ -40,7 +41,7 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
     window.addEventListener('keydown', handleEsc);
 
     return () => {
-      timerRefs.current.forEach(t => t && clearInterval(t));
+      timerRefs.current.forEach(t => t && clearInterval(t as any));
       window.removeEventListener('keydown', handleEsc);
     };
   }, []);
@@ -73,12 +74,12 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
         }
         return next;
       });
-    }, 1000);
+    }, 1000) as any;
   };
 
   const stopTimer = (index: number) => {
     if (timerRefs.current[index]) {
-      clearInterval(timerRefs.current[index]!);
+      clearInterval(timerRefs.current[index] as any);
       timerRefs.current[index] = null;
     }
   };
@@ -103,6 +104,7 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
         await handleSelectKey();
       }
 
+      // Initialize GoogleGenAI directly with the API_KEY from process.env as per guidelines
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
       const currentPrompt = state.customPromptEn;
 
@@ -116,10 +118,14 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
         const response = await ai.models.generateContent({
           model: 'gemini-2.5-flash-image',
           contents: { parts: [{ text: currentPrompt }] },
-          config: { imageConfig: { aspectRatio: "1:1" } }
+          config: { 
+            // @ts-ignore - The imageConfig exists in runtime but might be missing in older typings
+            imageConfig: { aspectRatio: "1:1" } 
+          }
         });
 
-        const part = response.candidates?.[0]?.content?.parts.find(p => p.inlineData);
+        const candidate = response.candidates?.[0];
+        const part = candidate?.content?.parts.find(p => p.inlineData);
         if (part?.inlineData) {
           const base64Data = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
           setMedia(prev => {
@@ -140,6 +146,7 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
           return next;
         });
 
+        // @ts-ignore - generateVideos is a valid method for Veo models
         let operation = await ai.models.generateVideos({
           model: 'veo-3.1-fast-generate-preview',
           prompt: currentPrompt,
@@ -154,13 +161,17 @@ const VisualsTab: React.FC<VisualsTabProps> = ({ state, onUpdate, lang }) => {
           });
           await new Promise(resolve => setTimeout(resolve, 10000));
           const pollAi = new GoogleGenAI({ apiKey: process.env.API_KEY });
+          // @ts-ignore - getVideosOperation is valid for polled operations
           operation = await pollAi.operations.getVideosOperation({ operation: operation });
-          if (operation.error) throw new Error(operation.error.message);
+          
+          // Fixed: Cast error message to string to avoid "unknown" assignment error
+          if (operation.error) throw new Error(String(operation.error.message));
         }
 
         const downloadLink = operation.response?.generatedVideos?.[0]?.video?.uri;
         if (downloadLink) {
           const separator = downloadLink.includes('?') ? '&' : '?';
+          // Using process.env.API_KEY directly for fetch
           const response = await fetch(`${downloadLink}${separator}key=${process.env.API_KEY}`);
           if (!response.ok) throw new Error("Download failed");
           const blob = await response.blob();

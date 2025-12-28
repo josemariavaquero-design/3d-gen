@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button } from './UI_Components';
 import { SavedPrompt, Language, AppState } from '../types';
-import { Copy, Trash2, ExternalLink, Download, Upload, FileText, Box, Cpu, Code2 } from 'lucide-react';
+import { Copy, Trash2, ExternalLink, Download, FileText, Box, Cpu, Code2 } from 'lucide-react';
 import * as C from '../constants';
 
 interface ResultsTabProps {

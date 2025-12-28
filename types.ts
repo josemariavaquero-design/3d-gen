@@ -1,4 +1,5 @@
 
+
 export interface OptionItem {
   id: string;
   es: string;
@@ -68,4 +69,16 @@ export interface Dictionary {
     es: string;
     en: string;
   };
+}
+
+// Define the AIStudio interface to match expected environment global types and avoid declaration conflicts
+export interface AIStudio {
+  hasSelectedApiKey: () => Promise<boolean>;
+  openSelectKey: () => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    aistudio: AIStudio;
+  }
 }

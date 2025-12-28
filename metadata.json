@@ -1,0 +1,5 @@
+{
+  "name": "3D Gen",
+  "description": "An optimized, responsive tool for generating complex 3D prompts for AI art tools, featuring state persistence and multi-language support.",
+  "requestFramePermissions": []
+}
